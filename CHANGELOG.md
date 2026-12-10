@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secretspec run` preserves the child command's exit status when the Unix
   signal-forwarding thread exits during shutdown.
 
+- The Kubernetes provider rejects `k8s+secret://` and `k8s+configmap://` URIs
+  that carry a path, query, or fragment. Previously `k8s+secret://prod/db` was
+  accepted and read and wrote the object `prod` instead of failing.
+
 ## [0.22.0] - 2026-12-08
 
 SecretSpec 0.22 automatically redacts secrets from command output and improves cleanup for secret files. The release also includes provider security fixes, an Elixir SDK, and versioned container images.

@@ -118,7 +118,13 @@ impl ProviderUrl {
         self.0.query().is_some()
     }
 
-    #[cfg(any(feature = "doppler", feature = "ejson", feature = "setec", test))]
+    #[cfg(any(
+        feature = "doppler",
+        feature = "ejson",
+        feature = "kubernetes",
+        feature = "setec",
+        test
+    ))]
     pub(crate) fn has_fragment(&self) -> bool {
         self.0.fragment().is_some()
     }

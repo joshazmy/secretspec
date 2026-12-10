@@ -94,6 +94,16 @@ impl TryFrom<&ProviderUrl> for KubernetesConfig {
             }
         }
 
+        // The object is addressed only as NAME[@NAMESPACE]. Ignoring anything
+        // else made `k8s+secret://prod/db` read and write the object `prod`.
+        let path = url.path();
+        if (!path.is_empty() && path != "/") || url.has_query() || url.has_fragment() {
+            return Err(SecretSpecError::ProviderOperationFailed(format!(
+                "Kubernetes provider URIs take the form k8s+{kind}://NAME[@NAMESPACE] \
+                 and accept no path, query, or fragment"
+            )));
+        }
+
         Ok(Self {
             kind,
             name,
@@ -623,6 +633,24 @@ mod tests {
         assert_eq!(c.kind, KubernetesKind::ConfigMap);
         assert_eq!(c.name, String::from("name"));
         assert_eq!(c.namespace, None);
+    }
+
+    #[test]
+    fn test_uri_rejects_path_query_and_fragment() {
+        for uri in [
+            "k8s+secret://prod/db",
+            "k8s+configmap://db@prod/extra",
+            "k8s+secret://db?namespace=prod",
+            "k8s+secret://db#prod",
+        ] {
+            let url = ProviderUrl::new(Url::parse(uri).unwrap());
+            assert!(
+                KubernetesConfig::try_from(&url).is_err(),
+                "{uri} should be rejected"
+            );
+        }
+        // A trailing slash carries no path segment and stays accepted.
+        assert_eq!(config("k8s+secret://db@prod/").name, "db");
     }
 
     #[test]
