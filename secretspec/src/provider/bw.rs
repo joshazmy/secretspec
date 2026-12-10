@@ -416,6 +416,16 @@ impl TryFrom<&ProviderUrl> for BitwardenConfig {
 
         let mut config = BitwardenConfig::default();
 
+        // Ignoring a path made `bw://acme/dev-secrets` target the collection
+        // `acme`, and `bw://dev-secrets/team` drop the intended title prefix.
+        let path = url.path();
+        if !path.is_empty() && path != "/" {
+            return Err(SecretSpecError::ProviderOperationFailed(format!(
+                "Bitwarden URIs take no path, but '{path}' was given. Use \
+                 bw://ORGANIZATION@COLLECTION, and ?folder= for a title prefix."
+            )));
+        }
+
         // Parse Password Manager configuration
         if let Some(host) = url.host()
             && host != "localhost"
@@ -3608,6 +3618,21 @@ mod tests {
         let purl = ProviderUrl::new(url);
         let config = BitwardenConfig::try_from(&purl).unwrap();
         assert_eq!(config.organization_id.as_deref(), Some("myorg"));
+        assert_eq!(config.collection_id.as_deref(), Some("dev-secrets"));
+    }
+
+    #[test]
+    fn test_uri_path_is_rejected() {
+        for uri in ["bw://acme/dev-secrets", "bw://dev-secrets/team/{project}"] {
+            let purl = ProviderUrl::new(url::Url::parse(uri).unwrap());
+            assert!(
+                BitwardenConfig::try_from(&purl).is_err(),
+                "{uri} should be rejected"
+            );
+        }
+        // A trailing slash carries no path segment and stays accepted.
+        let purl = ProviderUrl::new(url::Url::parse("bw://dev-secrets/").unwrap());
+        let config = BitwardenConfig::try_from(&purl).unwrap();
         assert_eq!(config.collection_id.as_deref(), Some("dev-secrets"));
     }
 

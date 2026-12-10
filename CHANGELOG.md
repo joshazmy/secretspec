@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `secretspec run` preserves the child command's exit status when the Unix
   signal-forwarding thread exits during shutdown.
 
+- The Bitwarden provider rejects `bw://` URIs that carry a path. Previously
+  `bw://acme/dev-secrets` was accepted and used the collection `acme`, and the
+  rest of the path was silently dropped.
+
 ## [0.22.0] - 2026-12-08
 
 SecretSpec 0.22 automatically redacts secrets from command output and improves cleanup for secret files. The release also includes provider security fixes, an Elixir SDK, and versioned container images.
